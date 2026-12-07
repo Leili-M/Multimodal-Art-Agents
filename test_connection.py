@@ -4,6 +4,7 @@ Run:  python test_connection.py
 """
 import asyncio
 
+import config  # noqa: F401  (load .env and network settings first)
 import google.adk
 from google.adk.agents import LlmAgent
 from google.adk.runners import InMemoryRunner
