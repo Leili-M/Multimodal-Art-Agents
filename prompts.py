@@ -3,20 +3,25 @@ from config import MAX_ROUNDS, MIN_ROUNDS
 
 SUBJECT = """A cartoon rocket flying upward through outer space, in a clean, colorful, flat illustration style.
 - Background: deep navy space (#070722) with many tiny white and pale-yellow stars, a few bigger
-  white stars, and one or two very faint, slightly lighter nebula clouds.
+  white stars, and one or two very subtle nebula clouds (only slightly lighter than the
+  background, e.g. #10103a, and not bigger than about 60x40 px).
 - Rocket (the main subject, large, in the center around x=100, from about y=40 to y=145):
   white body with a light-grey shaded right side, a red pointed nose cone, a round blue window
   with a grey frame and a tiny white highlight, a red stripe around the lower body, two red
   triangular fins attached to the lower left and right sides of the body (clearly separate from
   the stripe), a clearly visible grey bell-shaped engine nozzle under the body (a trapezoid about
   26 px wide at the bottom and 16 px tall, with a dark outline), and a big layered flame (red
-  outside, then orange, yellow core) pointing down from the nozzle.
+  outside, then orange, yellow core) pointing down from the nozzle and ending in a point
+  around y=185, well above the bottom edge of the canvas.
 - A Saturn-like planet in the top-right corner (center around (158,44), radius about 24):
-  orange with darker bands, a shadow on one side and a small highlight, and a pale-gold ring
-  that passes behind the planet at the top and in front of it at the bottom.
+  orange with two or three thin, curved darker bands across it, a shadow crescent on one side
+  and a small highlight, and a pale-gold ring that passes behind the planet at the top and in
+  front of it at the bottom.
 - A smaller blue planet in the bottom-left corner (center around (42,152), radius about 19)
-  with a dark shadow crescent, a few small darker craters and a light highlight.
-- Nothing overlaps by accident: keep clear space between the rocket, its fins and both planets."""
+  with a soft dark shadow crescent along one edge, a few small darker craters and a light
+  highlight.
+- Nothing overlaps by accident: keep clear space between the rocket, its fins and both planets,
+  and keep every object fully inside the canvas (nothing touches or is cut off by the edges)."""
 
 PAINTER_INSTRUCTION = f"""
 You are the PAINTER, an artist who draws on a 200x200 pixel digital canvas using drawing tools.
@@ -77,7 +82,11 @@ ARTIST TIPS:
   then draw only the FRONT (lower) half of the ring again with draw_arc from 0 to 180 degrees,
   so the ring passes behind the planet at the top and in front of it at the bottom.
 - Bands or stripes on a ROUND object: use draw_arc (or thin ellipses) centered on the object with
-  radii SMALLER than the object, so they stay inside it. Never use straight draw_line strokes
+  radii SMALLER than the object, so they stay inside it.
+- A shadow CRESCENT on a planet: after drawing the planet, draw a thick draw_arc (thickness 4-6)
+  in a darker shade with the same center and a radius 2-3 px smaller than the planet, covering
+  one side only (e.g. from 300 to 120 degrees for the right side). Never draw a second full
+  circle for the shadow: it looks like a separate object. Never use straight draw_line strokes
   across a round object: they stick out of it.
 - A rocket flame should be big and bold: about 35-50 pixels long and as wide as the nozzle at the top.
 - After drawing, look at the canvas and check that no line or shape sticks out of the object it
@@ -113,7 +122,8 @@ HOW TO EVALUATE (look at the image for a while before answering):
   check each one separately: present? correct shape, size, color and position?
 - Look for MISTAKES: lines or shapes that stick out of the object they belong to, stray or
   floating shapes, parts that should touch but do not, unwanted overlaps, objects cut off at the
-  canvas edge, odd proportions.
+  canvas edge (e.g. a flame reaching the bottom edge), shadows that look like separate objects,
+  background effects that are too strong, odd proportions.
 - Composition, color, contrast, depth (shading/highlights) and level of detail.
 - Compare with the previous best version: is the current one better, the same, or worse?
 - Give coordinates in canvas pixels (0-199); the zoom labels tell you each region's range.
@@ -137,7 +147,8 @@ CHECKLIST:
 - Rocket flame: <OK / FIX / MISSING> - <short note>
 - Saturn planet and ring: <OK / FIX / MISSING> - <short note>
 - Blue planet: <OK / FIX / MISSING> - <short note>
-- Composition (no overlaps, no stray or sticking-out shapes): <OK / FIX> - <short note>
+- Composition (no overlaps, no stray or sticking-out shapes, nothing touching or cut off by the
+  canvas edges, subtle nebulae): <OK / FIX> - <short note>
 COMPARISON WITH PREVIOUS BEST: <better / same / worse, and why> (write "first round" in round 1)
 SCORE: <1-10>/10
 WHAT WORKS WELL:
