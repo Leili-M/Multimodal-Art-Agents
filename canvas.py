@@ -28,6 +28,11 @@ class Canvas:
         """Keep coordinates inside the canvas."""
         return int(max(0, min(self.size - 1, round(value))))
 
+    def load(self, path: str | Path) -> None:
+        """Replace the canvas content with an image from disk (used in tests)."""
+        loaded = Image.open(path).convert("RGB").resize((self.size, self.size))
+        self.image.paste(loaded)
+
     # ---------- output ----------
     def save(self, path: str | Path) -> Path:
         path = Path(path)
