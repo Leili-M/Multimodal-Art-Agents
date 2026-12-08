@@ -12,6 +12,7 @@
 - block_early_exit (before_tool, Critic): the Critic may not stop before MIN_ROUNDS.
 """
 import re
+from pathlib import Path
 
 from google.genai import types
 
@@ -145,7 +146,9 @@ def start_round(callback_context):
 def save_round_image(callback_context):
     """after_agent_callback (Painter): save this round's drawing and its program."""
     state = callback_context.state
-    path = canvas.save(OUTPUT_DIR / f"round_{state['round']:03d}.png")
+    # main.py uses output/; the free-subject mode (freestyle.py) sets its own folder in state.
+    output_dir = Path(state.get("output_dir") or OUTPUT_DIR)
+    path = canvas.save(output_dir / f"round_{state['round']:03d}.png")
     state["current_steps"] = "\n".join(canvas.history)
     state["unchanged"] = state["round"] > 1 and state["current_steps"] == state.get("previous_steps")
     log(f"[system] Saved {path.name} ({len(canvas.history)} drawing steps"

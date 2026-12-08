@@ -8,3 +8,6 @@ __pycache__/
 
 # local test images
 test_output/
+
+# free-subject mode / Streamlit app results
+studio_output/
