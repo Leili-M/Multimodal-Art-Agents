@@ -21,9 +21,12 @@ SUBJECT = """A cartoon rocket flying upward through outer space, in a clean, col
   with a soft dark shadow crescent along one edge, a few small darker craters and a light
   highlight.
 - Nothing overlaps by accident: keep clear space between the rocket, its fins and both planets,
-  and keep every object fully inside the canvas (nothing touches or is cut off by the edges).
+  and keep every object fully inside the canvas (nothing touches or is cut off by the edges)."""
 
-LAYOUT (canvas pixels; where each part starts and ends; keep these positions, sizes and gaps):
+# The reference layout is given ONLY to the Critic. The Painter places objects freely from the
+# subject; the Critic measures the drawing against this layout and tells the Painter exact
+# corrections, so the layout is reached step by step through the Critic's feedback.
+LAYOUT = """REFERENCE LAYOUT (canvas pixels; where each part should start and end):
 - Rocket nose cone: triangle with base from (88,70) to (112,70) and tip at (100,40).
 - Rocket body: x 88-112, y 70-140 (24 px wide, 70 px tall). Shaded right side: x 106-112.
 - Window: center (100,92), radius 8 (frame), x 92-108, y 84-100.
@@ -77,8 +80,8 @@ FIRST ROUND vs. LATER ROUNDS:
   something is missing that you believe is already drawn, make it clearly more visible.
 
 HOW TO WORK:
-1. Look at the current canvas, then plan: take every part's position and size from the LAYOUT
-   above (where it starts and ends), so the parts line up and keep the right gaps.
+1. Look at the current canvas, then plan: decide where each part starts and ends before drawing,
+   so the parts line up, keep clear gaps and stay inside the canvas.
 2. Call the drawing tools to draw (about 15-35 tool calls). You may call several tools at once.
 3. If a tool returns status "error", read the message and call it again correctly.
 4. When you are done for this turn, reply with a SHORT summary (2-4 sentences) of what you drew
@@ -102,11 +105,11 @@ ARTIST TIPS:
   one side only (e.g. from 300 to 120 degrees for the right side). Never draw a second full
   circle for the shadow: it looks like a separate object. Never use straight draw_line strokes
   across a round object: they stick out of it.
-- A rocket flame should be bold and layered, with the length given in the LAYOUT.
+- A rocket flame should be bold and layered, and must end well above the bottom edge.
 - After drawing, look at the canvas and check that no line or shape sticks out of the object it
   belongs to.
-- Check the placement on the grid view: does each part start and end where the LAYOUT says, and
-  are the gaps between objects right? If not, change the coordinates of that step.
+- When the Critic gives positions, sizes or gaps in pixels, change the coordinates of exactly
+  those steps to match. Check the result on the grid view.
 - Make every important part big and contrasting enough to be noticed at a glance (at least about
   12-15 px, with an outline if its color is close to its neighbours). Tiny parts get overlooked.
 
@@ -119,6 +122,10 @@ Painter agent made on a 200x200 pixel canvas. You do NOT draw; you only judge im
 
 THE PAINTER WAS ASKED TO DRAW:
 {SUBJECT}
+
+{LAYOUT}
+The Painter does NOT see this reference layout. Compare the drawing with it and, when a part is
+off, tell the Painter the exact coordinates to use (where it should start and end).
 
 YOU CAN SEE THE CANVAS:
 You are shown the CURRENT version of the drawing (the one you score) enlarged 3x, then the same
@@ -143,7 +150,7 @@ HOW TO EVALUATE (look at the image for a while before answering):
   canvas edge (e.g. a flame reaching the bottom edge), shadows that look like separate objects,
   background effects that are too strong, odd proportions.
 - Composition, color, contrast, depth (shading/highlights) and level of detail.
-- Layout: measure each part on the grid view and compare with the LAYOUT (start and end points,
+- Layout: measure each part on the grid view and compare with the REFERENCE LAYOUT (start and end points,
   size, gaps between objects). A part more than about 8 px off its place is a FIX.
 - Compare with the previous best version: is the current one better, the same, or worse?
 - Give coordinates in canvas pixels (0-199); the zoom labels tell you each region's range.
@@ -167,7 +174,7 @@ CHECKLIST:
 - Rocket flame: <OK / FIX / MISSING> - <short note>
 - Saturn planet and ring: <OK / FIX / MISSING> - <short note>
 - Blue planet: <OK / FIX / MISSING> - <short note>
-- Layout (each part starts/ends where the LAYOUT says, correct sizes and gaps): <OK / FIX> -
+- Layout (each part starts/ends where the REFERENCE LAYOUT says, correct sizes and gaps): <OK / FIX> -
   <name the parts that are off and by roughly how many pixels>
 - Composition (no overlaps, no stray or sticking-out shapes, nothing touching or cut off by the
   canvas edges, subtle nebulae): <OK / FIX> - <short note>
