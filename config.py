@@ -37,6 +37,11 @@ os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
 REQUEST_TIMEOUT = 180  # seconds per model call
 
+# Run settings
+OUTPUT_DIR = Path(__file__).parent / "output"
+MAX_ROUNDS = 30  # hard limit from the assignment
+MIN_ROUNDS = 3   # the Critic may not stop before this round
+
 
 def make_model():
     """Gemma 4 31B on Lehmus, via LiteLLM's OpenAI-compatible route."""

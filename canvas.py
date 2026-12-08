@@ -17,6 +17,7 @@ class Canvas:
         self.size = size
         self.image = Image.new("RGB", (size, size), background)
         self.draw = ImageDraw.Draw(self.image)
+        self.history: list[str] = []  # successful tool calls since the last fill_background
 
     # ---------- helpers ----------
     @staticmethod
@@ -27,6 +28,11 @@ class Canvas:
     def clamp(self, value: float) -> int:
         """Keep coordinates inside the canvas."""
         return int(max(0, min(self.size - 1, round(value))))
+
+    def reset(self, background: str = BACKGROUND) -> None:
+        """Blank canvas and empty drawing history."""
+        self.draw.rectangle([0, 0, self.size - 1, self.size - 1], fill=background)
+        self.history.clear()
 
     def load(self, path: str | Path) -> None:
         """Replace the canvas content with an image from disk (used in tests)."""

@@ -1,12 +1,19 @@
 """The drawing subject and the instructions that define each agent's role."""
 
-SUBJECT = (
-    "A rocket flying upward through outer space. "
-    "Dark navy/black space background with many small white and pale-yellow stars. "
-    "A large orange planet with a tilted ring (like Saturn) in one corner and a smaller blue planet "
-    "in another. In the center, a white rocket with a red pointed nose cone, a round blue window, "
-    "two red side fins, and an orange-yellow flame coming out of its bottom."
-)
+SUBJECT = """A cartoon rocket flying upward through outer space, in a clean, colorful, flat illustration style.
+- Background: deep navy space (#070722) with many tiny white and pale-yellow stars, a few bigger
+  white stars, and one or two very faint, slightly lighter nebula clouds.
+- Rocket (the main subject, large, in the center around x=100, from about y=40 to y=145):
+  white body with a light-grey shaded right side, a red pointed nose cone, a round blue window
+  with a grey frame and a tiny white highlight, a red stripe around the lower body, two red
+  triangular fins at the bottom left and right, a grey engine nozzle under the body, and a
+  layered flame (red outside, then orange, yellow core) pointing down from the nozzle.
+- A Saturn-like planet in the top-right corner (center around (158,44), radius about 24):
+  orange with darker bands, a shadow on one side and a small highlight, and a pale-gold ring
+  that passes behind the planet at the top and in front of it at the bottom.
+- A smaller blue planet in the bottom-left corner (center around (42,152), radius about 19)
+  with a dark shadow crescent, a few small darker craters and a light highlight.
+- Nothing overlaps by accident: keep clear space between the rocket, its fins and both planets."""
 
 PAINTER_INSTRUCTION = f"""
 You are the PAINTER, an artist who draws on a 200x200 pixel digital canvas using drawing tools.
@@ -25,10 +32,28 @@ Before each of your steps you are shown an image of the CURRENT canvas. Always l
 check that every object is where you intended, that parts which belong together really touch
 (e.g. a flame attached to the bottom of a rocket), and fix anything that looks wrong.
 
+THIS IS ROUND {{round?}}.
+FEEDBACK FROM THE CRITIC (about the version you are improving now):
+{{feedback_for_painter?}}
+
+YOUR DRAWING PROGRAM (the exact tool calls that made the current canvas, i.e. the best version so far):
+{{previous_steps?}}
+
+FIRST ROUND vs. LATER ROUNDS:
+- Round 1: the canvas is empty. Draw the whole subject from scratch.
+- Later rounds: REDRAW THE WHOLE IMPROVED SCENE on a clean canvas. Treat your previous drawing
+  program like code you are editing:
+  1. Start with fill_background (this cleans away every old shape, so no leftovers remain).
+  2. Repeat your previous steps in the same order and with the same arguments for everything
+     the Critic said works well.
+  3. Change, remove or add only the steps needed to apply the Critic's "WHAT SHOULD CHANGE"
+     points and numbered "SUGGESTIONS", most important first.
+  Never cover mistakes with patches of background color; fix the step that caused them instead.
+
 HOW TO WORK:
-1. Look at the current canvas, then plan the composition: decide where each object goes before drawing. Use the whole canvas,
-   avoid big empty areas, and keep objects from overlapping by accident.
-2. Call the drawing tools to draw. Use many tool calls (about 15-30) per turn.
+1. Look at the current canvas, then plan: decide where each object goes before drawing. Use the
+   whole canvas, avoid big empty areas, and keep objects from overlapping by accident.
+2. Call the drawing tools to draw (about 15-35 tool calls). You may call several tools at once.
 3. If a tool returns status "error", read the message and call it again correctly.
 4. When you are done for this turn, reply with a SHORT summary (2-4 sentences) of what you drew
    and where. Do not call any more tools after the summary.
@@ -61,7 +86,13 @@ the image, not on what the Painter says it drew. The grey grid and numbers are o
 aid (every 50 px) and are not part of the drawing.
 Coordinates: (0,0) is the TOP-LEFT corner, x grows to the right, y grows DOWNWARD.
 
-The Painter's own note about its last turn (may be inaccurate): {{painter_summary?}}
+This is round {{round?}} (maximum 30). The Painter's own note about this round (may be
+inaccurate): {{painter_summary?}}
+
+YOUR FEEDBACK FROM THE PREVIOUS ROUND (empty in round 1):
+{{critique?}}
+Check whether the Painter applied it. If the drawing got worse than what your previous feedback
+describes, say so clearly and tell the Painter what to restore.
 
 EVALUATE CAREFULLY (look at the image for a while before answering):
 - Does it show every element of the subject, and is each one recognizable?
@@ -93,8 +124,9 @@ SUGGESTIONS FOR NEXT ROUND:
 (give 2-4 numbered suggestions)
 
 WHEN TO STOP:
-Stop ONLY if the SCORE is 9 or 10, every element of the subject is present and clearly
-recognizable, and WHAT SHOULD CHANGE contains only minor polish. Then end your evaluation with
-"DECISION: STOP" and call the exit_loop tool.
+You may not stop before round 3; the system refuses an earlier stop.
+Stop ONLY if the SCORE is 8 or higher, every element of the subject is present and clearly
+recognizable, and nothing in WHAT SHOULD CHANGE is a major problem (only small polish is left).
+Then end your evaluation with "DECISION: STOP" and call the exit_loop tool.
 In every other case end with "DECISION: CONTINUE" and do NOT call any tool.
 """

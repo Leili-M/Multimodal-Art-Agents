@@ -7,6 +7,7 @@ Errors are returned as {"status": "error"} instead of raised, so the model can
 read the message and correct its next call.
 """
 import random
+import sys
 
 from canvas import canvas
 
@@ -14,6 +15,12 @@ COORDS_HELP = "Coordinates are pixels on a 200x200 canvas: (0,0) is top-left, x 
 
 
 def _ok(message: str) -> dict:
+    """Success result. Also records the calling tool and its arguments in canvas.history,
+    so the Painter can see (and edit) the exact steps that produced the current canvas."""
+    frame = sys._getframe(1)
+    code = frame.f_code
+    args = ", ".join(f"{name}={frame.f_locals[name]!r}" for name in code.co_varnames[:code.co_argcount])
+    canvas.history.append(f"{code.co_name}({args})")
     return {"status": "success", "message": message}
 
 
@@ -34,6 +41,7 @@ def fill_background(color: str) -> dict:
     except ValueError:
         return _error(f"Unknown color '{color}'.")
     canvas.draw.rectangle([0, 0, canvas.size - 1, canvas.size - 1], fill=rgb)
+    canvas.history.clear()  # everything before is erased
     return _ok(f"Canvas filled with {color}.")
 
 
@@ -207,3 +215,19 @@ PAINTER_TOOLS = [
     draw_arc,
     draw_scattered_dots,
 ]
+
+
+TOOLS_BY_NAME = {tool.__name__: tool for tool in PAINTER_TOOLS}
+
+
+def replay(steps: str) -> None:
+    """Redraw a recorded drawing program (one tool call per line, as stored in canvas.history).
+
+    Used by the system to return to the best version so far. Only the drawing tools are
+    available while evaluating the lines.
+    """
+    canvas.reset()
+    for line in steps.splitlines():
+        line = line.strip()
+        if line and line.split("(", 1)[0] in TOOLS_BY_NAME:
+            eval(line, {"__builtins__": {}}, TOOLS_BY_NAME)
