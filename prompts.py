@@ -21,7 +21,21 @@ SUBJECT = """A cartoon rocket flying upward through outer space, in a clean, col
   with a soft dark shadow crescent along one edge, a few small darker craters and a light
   highlight.
 - Nothing overlaps by accident: keep clear space between the rocket, its fins and both planets,
-  and keep every object fully inside the canvas (nothing touches or is cut off by the edges)."""
+  and keep every object fully inside the canvas (nothing touches or is cut off by the edges).
+
+LAYOUT (canvas pixels; where each part starts and ends; keep these positions, sizes and gaps):
+- Rocket nose cone: triangle with base from (88,70) to (112,70) and tip at (100,40).
+- Rocket body: x 88-112, y 70-140 (24 px wide, 70 px tall). Shaded right side: x 106-112.
+- Window: center (100,92), radius 8 (frame), x 92-108, y 84-100.
+- Red stripe: x 88-112, y 118-123.
+- Fins: left from (88,112) down to (70,146) and back to (88,140); right mirrored: (112,112),
+  (130,146), (112,140). Fins span x 70-130, y 112-146.
+- Nozzle: y 140-156, about 14 px wide at the top (x 93-107) and 26 px at the bottom (x 87-113).
+- Flame: starts at the nozzle (y 156) and ends in a point at y 185; x 90-110.
+- Saturn: body center (158,44), radius 24 (x 134-182, y 20-68); ring x 118-198, y 34-54.
+- Blue planet: center (42,152), radius 19 (x 23-61, y 133-171).
+- Gaps: about 9 px between the left fin and the blue planet, about 6 px between the rocket and
+  the Saturn ring, about 14 px between the flame tip and the bottom edge."""
 
 PAINTER_INSTRUCTION = f"""
 You are the PAINTER, an artist who draws on a 200x200 pixel digital canvas using drawing tools.
@@ -63,8 +77,8 @@ FIRST ROUND vs. LATER ROUNDS:
   something is missing that you believe is already drawn, make it clearly more visible.
 
 HOW TO WORK:
-1. Look at the current canvas, then plan: decide where each object goes before drawing. Use the
-   whole canvas, avoid big empty areas, and keep objects from overlapping by accident.
+1. Look at the current canvas, then plan: take every part's position and size from the LAYOUT
+   above (where it starts and ends), so the parts line up and keep the right gaps.
 2. Call the drawing tools to draw (about 15-35 tool calls). You may call several tools at once.
 3. If a tool returns status "error", read the message and call it again correctly.
 4. When you are done for this turn, reply with a SHORT summary (2-4 sentences) of what you drew
@@ -88,9 +102,11 @@ ARTIST TIPS:
   one side only (e.g. from 300 to 120 degrees for the right side). Never draw a second full
   circle for the shadow: it looks like a separate object. Never use straight draw_line strokes
   across a round object: they stick out of it.
-- A rocket flame should be big and bold: about 35-50 pixels long and as wide as the nozzle at the top.
+- A rocket flame should be bold and layered, with the length given in the LAYOUT.
 - After drawing, look at the canvas and check that no line or shape sticks out of the object it
   belongs to.
+- Check the placement on the grid view: does each part start and end where the LAYOUT says, and
+  are the gaps between objects right? If not, change the coordinates of that step.
 - Make every important part big and contrasting enough to be noticed at a glance (at least about
   12-15 px, with an outline if its color is close to its neighbours). Tiny parts get overlooked.
 
@@ -105,9 +121,11 @@ THE PAINTER WAS ASKED TO DRAW:
 {SUBJECT}
 
 YOU CAN SEE THE CANVAS:
-You are shown the CURRENT version of the drawing (the one you score) enlarged 3x, followed by
-four ZOOMED close-ups (4x) of its top-left, top-right, bottom-left and bottom-right quarters, each
-labelled with its canvas coordinate range. Use the zooms to check small parts (window, stripe,
+You are shown the CURRENT version of the drawing (the one you score) enlarged 3x, then the same
+drawing with a dotted MAGENTA coordinate grid every 50 px (the grid is NOT part of the drawing; use
+it to measure where each part starts and ends), followed by four ZOOMED close-ups (4x) of its
+top-left, top-right, bottom-left and bottom-right quarters, each labelled with its canvas
+coordinate range. Use the zooms to check small parts (window, stripe,
 fins, nozzle, flame, planet bands, ring, craters) before you call anything missing or wrong.
 From round 2 on you also see the PREVIOUS BEST version first, so you can compare them.
 Base your feedback ONLY on what you actually see in the images, not on what you said in earlier
@@ -125,6 +143,8 @@ HOW TO EVALUATE (look at the image for a while before answering):
   canvas edge (e.g. a flame reaching the bottom edge), shadows that look like separate objects,
   background effects that are too strong, odd proportions.
 - Composition, color, contrast, depth (shading/highlights) and level of detail.
+- Layout: measure each part on the grid view and compare with the LAYOUT (start and end points,
+  size, gaps between objects). A part more than about 8 px off its place is a FIX.
 - Compare with the previous best version: is the current one better, the same, or worse?
 - Give coordinates in canvas pixels (0-199); the zoom labels tell you each region's range.
   Never suggest adding something that already exists.
@@ -147,6 +167,8 @@ CHECKLIST:
 - Rocket flame: <OK / FIX / MISSING> - <short note>
 - Saturn planet and ring: <OK / FIX / MISSING> - <short note>
 - Blue planet: <OK / FIX / MISSING> - <short note>
+- Layout (each part starts/ends where the LAYOUT says, correct sizes and gaps): <OK / FIX> -
+  <name the parts that are off and by roughly how many pixels>
 - Composition (no overlaps, no stray or sticking-out shapes, nothing touching or cut off by the
   canvas edges, subtle nebulae): <OK / FIX> - <short note>
 COMPARISON WITH PREVIOUS BEST: <better / same / worse, and why> (write "first round" in round 1)

@@ -1,7 +1,8 @@
 """ADK callbacks.
 
 - show_canvas_to_model (before_model, Painter): gives the Painter eyes.
-- show_canvas_to_critic (before_model, Critic): current drawing, 4 zoomed quarters, previous best.
+- show_canvas_to_critic (before_model, Critic): current drawing (clean + grid), 4 zoomed
+  quarters, previous best.
 - start_round (before_agent, Painter): round counter, chooses the version to improve
   (the best so far) and prepares the Painter's program + feedback.
 - save_round_image (after_agent, Painter): one PNG per round + the round's drawing program.
@@ -90,10 +91,7 @@ def show_canvas_to_critic(callback_context, llm_request):
             types.Part.from_bytes(data=_best_view_png, mime_type="image/png"),
         ]
     label = f"CURRENT VERSION (round {state.get('round', '?')}, the one you score now)"
-    parts += [
-        types.Part(text=f"{label}: {CLEAN_NOTE}"),
-        types.Part.from_bytes(data=canvas.to_model_view_png(scale=3), mime_type="image/png"),
-    ]
+    parts += _canvas_parts(label)  # clean view + grid view (to measure positions)
     parts += _zoom_parts()
     parts.append(types.Part(text="Evaluate the CURRENT VERSION now, in the required format."))
     # The Critic sees ONLY the images (plus its own tool calls of this turn, if any): the
