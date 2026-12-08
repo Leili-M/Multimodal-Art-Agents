@@ -1,10 +1,11 @@
 """Agent definitions: Painter, Critic, and the LoopAgent that runs them in rounds.
 
 Design pattern: a generator-critic (evaluator-optimizer) loop. The LoopAgent runs
-[painter, critic] once per round. They talk through shared session state:
-  painter -> state["painter_summary"] -> critic instruction
-  critic  -> state["critique"]        -> painter instruction (next round)
-  every successful tool call is recorded -> the Painter edits its previous drawing program
+[painter, critic] once per round. They communicate through shared session state:
+  critic  -> state["critique"] -> state["feedback_for_painter"] -> painter instruction (next round)
+  painter -> drawing steps (every successful tool call is recorded) -> state["previous_steps"],
+             so the Painter edits its previous drawing "program" instead of patching pixels
+The Critic only sees images of the canvas, never the Painter's text.
 The Critic ends the loop with ADK's built-in exit_loop tool; max_iterations caps it at 30.
 Callbacks keep the best-scoring version, so a worse round never becomes the new base.
 """
@@ -36,7 +37,7 @@ def create_painter() -> LlmAgent:
         # Only this round's work is sent to the model: the canvas image and the critique
         # carry everything it needs, and the context does not grow over 30 rounds.
         include_contents="none",
-        before_agent_callback=start_round,            # round counter
+        before_agent_callback=start_round,            # round counter, continue from the best version
         before_model_callback=show_canvas_to_model,   # the Painter sees the canvas
         after_agent_callback=save_round_image,        # round_XXX.png
     )
@@ -50,8 +51,8 @@ def create_critic() -> LlmAgent:
         instruction=CRITIC_INSTRUCTION,
         tools=[exit_loop],  # ADK built-in: ends the LoopAgent when the drawing is good enough
         output_key="critique",
-        include_contents="none",  # judge only the image (+ painter note), not the tool-call history
-        before_model_callback=show_canvas_to_critic,  # current + previous best image
+        include_contents="none",  # no conversation history: the callback below supplies the input
+        before_model_callback=show_canvas_to_critic,  # images only: current (clean, grid, zooms) + previous best
         after_model_callback=ensure_exit_call,       # STOP written in text -> real exit_loop call
         before_tool_callback=block_early_exit,       # no stop before MIN_ROUNDS
         after_agent_callback=record_score,           # remember the best version
