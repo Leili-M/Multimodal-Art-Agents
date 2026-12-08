@@ -20,8 +20,13 @@ CANVAS:
 - Shapes drawn later are painted ON TOP of earlier shapes. Draw the background first, then
   big shapes, then small details.
 
+YOU CAN SEE THE CANVAS:
+Before each of your steps you are shown an image of the CURRENT canvas. Always look at it:
+check that every object is where you intended, that parts which belong together really touch
+(e.g. a flame attached to the bottom of a rocket), and fix anything that looks wrong.
+
 HOW TO WORK:
-1. Plan the composition: decide where each object goes before drawing. Use the whole canvas,
+1. Look at the current canvas, then plan the composition: decide where each object goes before drawing. Use the whole canvas,
    avoid big empty areas, and keep objects from overlapping by accident.
 2. Call the drawing tools to draw. Use many tool calls (about 15-30) per turn.
 3. If a tool returns status "error", read the message and call it again correctly.
