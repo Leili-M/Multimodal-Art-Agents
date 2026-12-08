@@ -6,6 +6,8 @@ at once (shapes, not single pixels) so progress is visible each round.
 Errors are returned as {"status": "error"} instead of raised, so the model can
 read the message and correct its next call.
 """
+import random
+
 from canvas import canvas
 
 COORDS_HELP = "Coordinates are pixels on a 200x200 canvas: (0,0) is top-left, x grows right, y grows down."
@@ -135,4 +137,73 @@ def draw_polygon(points: str, color: str, filled: bool = True) -> dict:
     return _ok(f"Polygon with {len(parsed)} points drawn in {color}.")
 
 
-PAINTER_TOOLS = [fill_background, draw_rectangle, draw_ellipse, draw_line, draw_polygon]
+def draw_arc(center_x: int, center_y: int, radius_x: int, radius_y: int, start_angle: int, end_angle: int,
+             color: str, thickness: int = 2) -> dict:
+    """Draws part of an ellipse outline (an arc). Good for the FRONT half of a planet ring, curved
+    highlights/shadows, smiles, crater edges.
+
+    Angles are in degrees, measured clockwise from the right side (3 o'clock):
+    0 = right, 90 = bottom, 180 = left, 270 = top. So 0 -> 180 is the lower half, 180 -> 360 the upper half.
+
+    Args:
+        center_x: X of the center (0-199).
+        center_y: Y of the center (0-199).
+        radius_x: Horizontal radius in pixels.
+        radius_y: Vertical radius in pixels.
+        start_angle: Start angle in degrees.
+        end_angle: End angle in degrees.
+        color: Color name, hex or 'rgb(r,g,b)'.
+        thickness: Line width in pixels (1-20).
+    """
+    try:
+        rgb = canvas.parse_color(color)
+    except ValueError:
+        return _error(f"Unknown color '{color}'.")
+    if radius_x <= 0 or radius_y <= 0:
+        return _error("radius_x and radius_y must be positive.")
+    thickness = max(1, min(20, int(thickness)))
+    box = [center_x - radius_x, center_y - radius_y, center_x + radius_x, center_y + radius_y]
+    canvas.draw.arc(box, start=start_angle, end=end_angle, fill=rgb, width=thickness)
+    return _ok(f"Arc drawn at ({center_x},{center_y}) from {start_angle} to {end_angle} degrees in {color}.")
+
+
+def draw_scattered_dots(x: int, y: int, width: int, height: int, count: int, color: str,
+                        dot_size: int = 1, seed: int = 0) -> dict:
+    """Scatters many small square dots randomly inside a rectangular area in ONE call.
+    Good for stars in the sky, texture on planets, sparks, sand, snow.
+
+    Args:
+        x: Left edge of the area (0-199).
+        y: Top edge of the area (0-199).
+        width: Area width in pixels.
+        height: Area height in pixels.
+        count: Number of dots (1-300).
+        color: Color name, hex or 'rgb(r,g,b)'.
+        dot_size: Size of each dot in pixels (1-4).
+        seed: Change this number to get a different random pattern.
+    """
+    try:
+        rgb = canvas.parse_color(color)
+    except ValueError:
+        return _error(f"Unknown color '{color}'.")
+    if width <= 0 or height <= 0:
+        return _error("width and height must be positive.")
+    count = max(1, min(300, int(count)))
+    dot_size = max(1, min(4, int(dot_size)))
+    rng = random.Random(seed)
+    for _ in range(count):
+        dx = rng.randint(x, x + width - 1)
+        dy = rng.randint(y, y + height - 1)
+        canvas.draw.rectangle([dx, dy, dx + dot_size - 1, dy + dot_size - 1], fill=rgb)
+    return _ok(f"{count} dots of size {dot_size} scattered in area ({x},{y}) {width}x{height} in {color}.")
+
+
+PAINTER_TOOLS = [
+    fill_background,
+    draw_rectangle,
+    draw_ellipse,
+    draw_line,
+    draw_polygon,
+    draw_arc,
+    draw_scattered_dots,
+]

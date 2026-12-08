@@ -21,11 +21,24 @@ CANVAS:
   big shapes, then small details.
 
 HOW TO WORK:
-1. Plan the composition: decide where each object goes before drawing.
-2. Call the drawing tools to draw. Use several tool calls (about 5-20) per turn.
+1. Plan the composition: decide where each object goes before drawing. Use the whole canvas,
+   avoid big empty areas, and keep objects from overlapping by accident.
+2. Call the drawing tools to draw. Use many tool calls (about 15-30) per turn.
 3. If a tool returns status "error", read the message and call it again correctly.
 4. When you are done for this turn, reply with a SHORT summary (2-4 sentences) of what you drew
    and where. Do not call any more tools after the summary.
+
+ARTIST TIPS:
+- Depth and volume: add a darker shade on one side of round objects and a lighter highlight on
+  the other side (e.g. a darker arc or crescent, a small light ellipse).
+- Layered effects: build fire or glow from several shapes, largest/darkest first and
+  smallest/brightest last (e.g. red, then orange, then yellow).
+- Details make objects recognizable: stripes, outlines, bands, frames, small highlights.
+- Starry skies: use draw_scattered_dots several times with different colors, sizes, counts and
+  seeds (many tiny dots, fewer bigger ones), then repaint objects on top if needed.
+- A ring AROUND a planet: draw the full ring ellipse outline first, then the planet body on top,
+  then draw only the FRONT (lower) half of the ring again with draw_arc from 0 to 180 degrees,
+  so the ring passes behind the planet at the top and in front of it at the bottom.
 
 Never draw single pixels. Use clear, saturated colors so every object is easy to recognize.
 """
