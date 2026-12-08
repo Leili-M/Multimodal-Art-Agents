@@ -77,8 +77,11 @@ async def main() -> None:
     message = types.Content(role="user", parts=[types.Part(text=f"Please draw: {SUBJECT}")])
 
     # One single run: the LoopAgent itself drives all rounds.
-    async for event in runner.run_async(user_id=USER_ID, session_id=session.id, new_message=message):
-        log_event(event)
+    try:
+        async for event in runner.run_async(user_id=USER_ID, session_id=session.id, new_message=message):
+            log_event(event)
+    except Exception as error:  # e.g. the model server times out: keep what was made so far
+        log(f"\n[system] Run stopped early by an error: {type(error).__name__}: {str(error)[:300]}")
 
     final_session = await runner.session_service.get_session(app_name=APP_NAME, user_id=USER_ID,
                                                              session_id=session.id)

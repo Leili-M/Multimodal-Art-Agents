@@ -51,23 +51,35 @@ class Canvas:
         self.image.save(buffer, format="PNG")
         return buffer.getvalue()
 
-    def to_model_view_png(self, scale: int = 2, grid_step: int = 50) -> bytes:
-        """Upscaled copy with a light coordinate grid and labels.
+    def to_model_view_png(self, scale: int = 3, grid: bool = False, grid_step: int = 50) -> bytes:
+        """Upscaled copy of the canvas for the models (the saved round images stay 200x200).
 
-        Only the models see this version. It helps the Painter place shapes at
-        the right coordinates. The saved round images stay clean.
+        grid=False: a clean view, for judging what is really drawn.
+        grid=True: a dotted magenta coordinate grid with labels every 50 px, only for reading
+        positions. The grid is dotted and magenta so it cannot be mistaken for a drawn shape.
         """
         view = self.image.resize((self.size * scale, self.size * scale), Image.NEAREST)
-        draw = ImageDraw.Draw(view)
-        grid_color = (150, 150, 150)
-        for value in range(grid_step, self.size, grid_step):
-            p = value * scale
-            draw.line([(p, 0), (p, view.height)], fill=grid_color, width=1)
-            draw.line([(0, p), (view.width, p)], fill=grid_color, width=1)
-            draw.text((p + 2, 2), str(value), fill=(90, 90, 90))  # x labels (top)
-            draw.text((2, p + 2), str(value), fill=(90, 90, 90))  # y labels (left)
+        if grid:
+            draw = ImageDraw.Draw(view)
+            color = (255, 0, 255)
+            for value in range(grid_step, self.size, grid_step):
+                p = value * scale
+                for q in range(0, view.width, 8):  # dotted lines
+                    draw.line([(p, q), (p, q + 3)], fill=color, width=1)
+                    draw.line([(q, p), (q + 3, p)], fill=color, width=1)
+                draw.text((p + 3, 3), str(value), fill=color)  # x labels (top)
+                draw.text((3, p + 3), str(value), fill=color)  # y labels (left)
         buffer = BytesIO()
         view.save(buffer, format="PNG")
+        return buffer.getvalue()
+
+
+    def crop_png(self, left: int, top: int, right: int, bottom: int, scale: int = 4) -> bytes:
+        """Enlarged crop of one region (right/bottom exclusive), for close inspection."""
+        region = self.image.crop((left, top, right, bottom))
+        region = region.resize((region.width * scale, region.height * scale), Image.NEAREST)
+        buffer = BytesIO()
+        region.save(buffer, format="PNG")
         return buffer.getvalue()
 
 

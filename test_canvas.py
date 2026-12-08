@@ -27,5 +27,5 @@ for result in steps:
     print(result)
 
 clean = canvas.save(OUT / "test_canvas.png")
-(OUT / "test_canvas_model_view.png").write_bytes(canvas.to_model_view_png())
+(OUT / "test_canvas_model_view.png").write_bytes(canvas.to_model_view_png(scale=2, grid=True))
 print(f"\nSaved {clean} and {OUT / 'test_canvas_model_view.png'}")

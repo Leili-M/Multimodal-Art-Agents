@@ -18,6 +18,7 @@ USER_ID = "student"
 
 async def main() -> None:
     print("ADK version:", google.adk.__version__)
+    print(f"Provider: {config.PROVIDER}  model: {config.MODEL_ID}")
 
     agent = LlmAgent(
         name="hello_agent",

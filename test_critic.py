@@ -1,11 +1,12 @@
 """Step 5: run the Critic alone on an existing drawing.
 
-Loads test_output/painter_test.png (made by test_painter.py) onto the canvas
-and asks the Critic to evaluate it.
+Loads an image onto the canvas and asks the Critic to evaluate it.
 
-Run:  python test_critic.py
+Run:  python test_critic.py                      (uses test_output/painter_test.png)
+      python test_critic.py path/to/image.png
 """
 import asyncio
+import sys
 from pathlib import Path
 
 import config  # noqa: F401  (load .env and network settings first)
@@ -17,12 +18,12 @@ from canvas import canvas
 
 APP_NAME = "critic_test"
 USER_ID = "student"
-IMAGE = Path("test_output") / "painter_test.png"
+IMAGE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("test_output") / "painter_test.png"
 
 
 async def main() -> None:
     if not IMAGE.exists():
-        raise SystemExit(f"{IMAGE} not found. Run test_painter.py first.")
+        raise SystemExit(f"{IMAGE} not found.")
     canvas.load(IMAGE)
 
     runner = InMemoryRunner(agent=create_critic(), app_name=APP_NAME)

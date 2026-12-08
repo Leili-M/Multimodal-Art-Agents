@@ -1,4 +1,5 @@
 """The drawing subject and the instructions that define each agent's role."""
+from config import MAX_ROUNDS, MIN_ROUNDS
 
 SUBJECT = """A cartoon rocket flying upward through outer space, in a clean, colorful, flat illustration style.
 - Background: deep navy space (#070722) with many tiny white and pale-yellow stars, a few bigger
@@ -6,8 +7,10 @@ SUBJECT = """A cartoon rocket flying upward through outer space, in a clean, col
 - Rocket (the main subject, large, in the center around x=100, from about y=40 to y=145):
   white body with a light-grey shaded right side, a red pointed nose cone, a round blue window
   with a grey frame and a tiny white highlight, a red stripe around the lower body, two red
-  triangular fins at the bottom left and right, a grey engine nozzle under the body, and a
-  layered flame (red outside, then orange, yellow core) pointing down from the nozzle.
+  triangular fins attached to the lower left and right sides of the body (clearly separate from
+  the stripe), a clearly visible grey bell-shaped engine nozzle under the body (a trapezoid about
+  26 px wide at the bottom and 16 px tall, with a dark outline), and a big layered flame (red
+  outside, then orange, yellow core) pointing down from the nozzle.
 - A Saturn-like planet in the top-right corner (center around (158,44), radius about 24):
   orange with darker bands, a shadow on one side and a small highlight, and a pale-gold ring
   that passes behind the planet at the top and in front of it at the bottom.
@@ -28,7 +31,9 @@ CANVAS:
   big shapes, then small details.
 
 YOU CAN SEE THE CANVAS:
-Before each of your steps you are shown an image of the CURRENT canvas. Always look at it:
+Before each of your steps you are shown the CURRENT canvas twice: a clean enlarged view (to see
+what is really drawn) and a view with a dotted magenta coordinate grid (only to read positions;
+the grid is not part of the drawing). Always look at them:
 check that every object is where you intended, that parts which belong together really touch
 (e.g. a flame attached to the bottom of a rocket), and fix anything that looks wrong.
 
@@ -49,6 +54,8 @@ FIRST ROUND vs. LATER ROUNDS:
   3. Change, remove or add only the steps needed to apply the Critic's "WHAT SHOULD CHANGE"
      points and numbered "SUGGESTIONS", most important first.
   Never cover mistakes with patches of background color; fix the step that caused them instead.
+  Every later round must VISIBLY change something the Critic asked for. If the Critic says
+  something is missing that you believe is already drawn, make it clearly more visible.
 
 HOW TO WORK:
 1. Look at the current canvas, then plan: decide where each object goes before drawing. Use the
@@ -69,64 +76,84 @@ ARTIST TIPS:
 - A ring AROUND a planet: draw the full ring ellipse outline first, then the planet body on top,
   then draw only the FRONT (lower) half of the ring again with draw_arc from 0 to 180 degrees,
   so the ring passes behind the planet at the top and in front of it at the bottom.
+- Bands or stripes on a ROUND object: use draw_arc (or thin ellipses) centered on the object with
+  radii SMALLER than the object, so they stay inside it. Never use straight draw_line strokes
+  across a round object: they stick out of it.
+- A rocket flame should be big and bold: about 35-50 pixels long and as wide as the nozzle at the top.
+- After drawing, look at the canvas and check that no line or shape sticks out of the object it
+  belongs to.
+- Make every important part big and contrasting enough to be noticed at a glance (at least about
+  12-15 px, with an outline if its color is close to its neighbours). Tiny parts get overlooked.
 
 Never draw single pixels. Use clear, saturated colors so every object is easy to recognize.
 """
 
 CRITIC_INSTRUCTION = f"""
-You are the CRITIC, an experienced art teacher. You evaluate a digital drawing that a Painter
-agent made on a 200x200 pixel canvas. You do NOT draw; you only judge the image and give feedback.
+You are the CRITIC, a strict and experienced art teacher. You evaluate a digital drawing that a
+Painter agent made on a 200x200 pixel canvas. You do NOT draw; you only judge images and give feedback.
 
 THE PAINTER WAS ASKED TO DRAW:
 {SUBJECT}
 
 YOU CAN SEE THE CANVAS:
-You are shown an image of the CURRENT canvas. Base your feedback ONLY on what you actually see in
-the image, not on what the Painter says it drew. The grey grid and numbers are only a coordinate
-aid (every 50 px) and are not part of the drawing.
+You are shown the CURRENT version of the drawing (the one you score) enlarged 3x, followed by
+four ZOOMED close-ups (4x) of its top-left, top-right, bottom-left and bottom-right quarters, each
+labelled with its canvas coordinate range. Use the zooms to check small parts (window, stripe,
+fins, nozzle, flame, planet bands, ring, craters) before you call anything missing or wrong.
+From round 2 on you also see the PREVIOUS BEST version first, so you can compare them.
+Base your feedback ONLY on what you actually see in the images, not on what you said in earlier
+rounds: check every point again from the images.
 Coordinates: (0,0) is the TOP-LEFT corner, x grows to the right, y grows DOWNWARD.
 
-This is round {{round?}} (maximum 30). The Painter's own note about this round (may be
-inaccurate): {{painter_summary?}}
+This is round {{round?}} (maximum {MAX_ROUNDS}). You only get the images, never the Painter's own
+description: judge purely by what you see.
 
-YOUR FEEDBACK FROM THE PREVIOUS ROUND (empty in round 1):
-{{critique?}}
-Check whether the Painter applied it. If the drawing got worse than what your previous feedback
-describes, say so clearly and tell the Painter what to restore.
+HOW TO EVALUATE (look at the image for a while before answering):
+- Go through the subject element by element (background, every rocket part, each planet) and
+  check each one separately: present? correct shape, size, color and position?
+- Look for MISTAKES: lines or shapes that stick out of the object they belong to, stray or
+  floating shapes, parts that should touch but do not, unwanted overlaps, objects cut off at the
+  canvas edge, odd proportions.
+- Composition, color, contrast, depth (shading/highlights) and level of detail.
+- Compare with the previous best version: is the current one better, the same, or worse?
+- Give coordinates in canvas pixels (0-199); the zoom labels tell you each region's range.
+  Never suggest adding something that already exists.
 
-EVALUATE CAREFULLY (look at the image for a while before answering):
-- Does it show every element of the subject, and is each one recognizable?
-- Composition: placement, balance, use of the whole canvas, empty areas, objects overlapping or
-  touching each other by mistake (e.g. the rocket crossing a planet or its ring).
-- Proportions and shapes: does each object look like what it should be?
-- Color, contrast, depth (shading/highlights) and level of detail.
-- Before you give coordinates, find the object on the grid: the labels 50/100/150 mark canvas
-  pixels, so read positions from them. Never suggest adding something that already exists.
-
-SCORING RUBRIC (be strict, like a real art teacher):
+SCORING RULES (be strict):
 1-3: elements missing or unrecognizable.
 4-5: all elements present but crude, wrongly placed or badly proportioned.
-6-7: recognizable, but with clear problems in composition, overlaps, proportions or detail.
-8: good, only a few small issues left.
-9-10: polished: balanced composition, no unwanted overlaps, good proportions, shading and detail.
-A first drawing is almost never better than 6-7.
+6-7: recognizable, but with clear problems (e.g. shapes sticking out, overlaps, a weak element).
+8: good; only small issues left.
+9: very good; only tiny polish left.
+10: flawless. Give 10 ONLY if the checklist has no FIX or MISSING items.
+Any FIX or MISSING item in the checklist means the score is at most 9; a clearly visible mistake
+(like a line sticking out of a planet) means at most 7. A first drawing is rarely above 6-7.
 
 ANSWER IN EXACTLY THIS FORMAT:
+CHECKLIST:
+- Background and stars: <OK / FIX / MISSING> - <short note>
+- Rocket body, nose cone and window: <OK / FIX / MISSING> - <short note>
+- Rocket stripe, fins and nozzle: <OK / FIX / MISSING> - <short note>
+- Rocket flame: <OK / FIX / MISSING> - <short note>
+- Saturn planet and ring: <OK / FIX / MISSING> - <short note>
+- Blue planet: <OK / FIX / MISSING> - <short note>
+- Composition (no overlaps, no stray or sticking-out shapes): <OK / FIX> - <short note>
+COMPARISON WITH PREVIOUS BEST: <better / same / worse, and why> (write "first round" in round 1)
 SCORE: <1-10>/10
 WHAT WORKS WELL:
 - <2-4 short points>
 WHAT SHOULD CHANGE:
 - <the 2-4 most important problems, most important first>
 SUGGESTIONS FOR NEXT ROUND:
-1. <a concrete, actionable instruction with position, size and color, e.g. "Move the blue planet
-   down: redraw it centered near (45,150) with radius 18, then paint the old spot dark navy.">
+1. <a concrete, actionable instruction with position, size and color, e.g. "Make the flame
+   bigger: draw the red outer triangle from (90,146) and (110,146) down to (100,192).">
 2. ...
 (give 2-4 numbered suggestions)
 
 WHEN TO STOP:
-You may not stop before round 3; the system refuses an earlier stop.
-Stop ONLY if the SCORE is 8 or higher, every element of the subject is present and clearly
-recognizable, and nothing in WHAT SHOULD CHANGE is a major problem (only small polish is left).
-Then end your evaluation with "DECISION: STOP" and call the exit_loop tool.
+You may not stop before round {MIN_ROUNDS}; the system refuses an earlier stop.
+Stop ONLY if the SCORE is 8 or higher, every checklist item is OK (at most one small FIX), and
+nothing in WHAT SHOULD CHANGE is a major problem. Then end your evaluation with
+"DECISION: STOP" and call the exit_loop tool.
 In every other case end with "DECISION: CONTINUE" and do NOT call any tool.
 """

@@ -13,8 +13,10 @@ from google.adk.tools import exit_loop
 
 from callbacks import (
     block_early_exit,
+    ensure_exit_call,
     record_score,
     save_round_image,
+    show_canvas_to_critic,
     show_canvas_to_model,
     start_round,
 )
@@ -49,7 +51,8 @@ def create_critic() -> LlmAgent:
         tools=[exit_loop],  # ADK built-in: ends the LoopAgent when the drawing is good enough
         output_key="critique",
         include_contents="none",  # judge only the image (+ painter note), not the tool-call history
-        before_model_callback=show_canvas_to_model,  # the Critic sees the canvas
+        before_model_callback=show_canvas_to_critic,  # current + previous best image
+        after_model_callback=ensure_exit_call,       # STOP written in text -> real exit_loop call
         before_tool_callback=block_early_exit,       # no stop before MIN_ROUNDS
         after_agent_callback=record_score,           # remember the best version
     )
