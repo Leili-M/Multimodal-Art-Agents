@@ -10,7 +10,9 @@ bar moves up, the live canvas and the Critic's feedback appear below) -> done (r
 """
 import asyncio
 import io
+import os
 import re
+import threading
 import zipfile
 from pathlib import Path
 
@@ -196,6 +198,16 @@ def show_history(rounds: list[dict]) -> None:
                 right.markdown(item["critique"])
 
 
+# ---------------------------------------------------------------- shared resources
+@st.cache_resource
+def run_lock() -> threading.Lock:
+    """One painting at a time: the canvas is shared by all visitors of the app."""
+    return threading.Lock()
+
+
+ACCESS_CODE = os.environ.get("APP_PASSWORD", "")  # optional; set it as a secret on Streamlit Cloud
+
+
 # ---------------------------------------------------------------- stage callbacks
 def go(stage: str) -> None:
     if stage == "form" and ss.get("subject"):
@@ -208,6 +220,9 @@ def use_example(text: str) -> None:
 
 
 def start_run() -> None:
+    if ACCESS_CODE and ss.get("access_code", "") != ACCESS_CODE:
+        ss.code_error = True
+        return
     if ss.subject_input.strip():
         ss.subject = ss.subject_input.strip()
         ss.rounds_limit = ss.max_rounds  # widget values are cleared when the form is not shown
@@ -255,6 +270,11 @@ def page_form() -> None:
             marker("chips")
         for column, (label, text) in zip(chips, EXAMPLES):
             column.button(label, key=f"ex_{label}", on_click=use_example, args=(text,))
+        if ACCESS_CODE:
+            st.text_input("Access code", type="password", key="access_code",
+                          help="This public demo uses a private API key, so painting needs an access code.")
+            if ss.pop("code_error", False):
+                st.warning("Wrong or missing access code.")
         slider_col, start_col = st.columns([3, 1], vertical_alignment="bottom")
         slider_col.slider("Maximum rounds", min_value=config.MIN_ROUNDS, max_value=config.MAX_ROUNDS,
                           key="max_rounds", help=f"The Critic may stop from round {config.MIN_ROUNDS} on.")
@@ -274,6 +294,18 @@ def page_running() -> None:
         st.button("OK", on_click=go, args=("form",))
         return
 
+    lock = run_lock()
+    if not lock.acquire(blocking=False):
+        st.warning("Someone else is painting right now. Please try again in a few minutes.")
+        st.button("← Back", on_click=go, args=("form",))
+        return
+    try:
+        _paint()
+    finally:
+        lock.release()
+
+
+def _paint() -> None:
     query_bar(ss.subject, "running", animate=True)
     live, info = st.columns([1.25, 1])
     with live:

@@ -9,6 +9,9 @@ Both agents use **Gemma 4 31B** (text and image input, tool calling) through ADK
 integration. The rounds are orchestrated with ADK's **`LoopAgent`**, and the Critic stops
 them with ADK's built-in **`exit_loop`** tool.
 
+[![Open the live app in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://multimodal-art-agents.streamlit.app)
+**Live demo:** [multimodal-art-agents.streamlit.app](https://multimodal-art-agents.streamlit.app) (type any subject and watch the agents paint)
+
 > **For grading:** the assignment solution is `python main.py` (rocket subject), and its results
 > are in `output/`. The free-subject mode and the Streamlit app described in
 > [Extra](#extra-not-part-of-the-assignment-any-subject-and-a-streamlit-app) are an optional
@@ -357,6 +360,21 @@ pip install -r requirements-app.txt     # the pinned packages + streamlit 1.68.0
 streamlit run app.py
 ```
 
+**Live demo:** <https://multimodal-art-agents.streamlit.app>, deployed on Streamlit Community Cloud from this repository:
+
+- Entry file: `webapp/streamlit_app.py`. It only runs `app.py`. It sits in its own folder because
+  Streamlit Cloud installs the `requirements.txt` next to the entry file, so `webapp/requirements.txt`
+  (the root `requirements.txt` + streamlit + pandas) is used there, and the assignment's root
+  `requirements.txt` stays unchanged.
+- Settings: Python 3.12. The API key is stored as a Streamlit secret
+  (`MODEL_PROVIDER = "bedrock"`, `AWS_BEARER_TOKEN_BEDROCK = "..."`), never in the repository. The
+  Lehmus endpoint cannot be used there because it needs the university network.
+- The canvas is shared, so the app paints for one visitor at a time; other visitors see a short
+  "busy" message.
+- Because the demo runs on a private course API key, painting can be protected with an access code
+  (the optional `APP_PASSWORD` secret). The course key expires on 7 January 2027; after that the
+  demo needs a new key.
+
 Example of a free-subject run (a lighthouse on a rocky island at night, scores 7 → 6 → 7 → 8 → 6 → 9).
 Rounds 2 and 5 scored lower and were discarded automatically, and the next round continued from
 the best version:
@@ -379,7 +397,9 @@ the best version:
 ├── test_*.py            # tests for each part (see above)
 ├── freestyle.py         # EXTRA: the same system for any subject (results in studio_output/)
 ├── app.py               # EXTRA: Streamlit interface for freestyle.py
-├── requirements-app.txt # EXTRA: requirements.txt + streamlit + pandas
+├── requirements-app.txt # EXTRA: requirements.txt + streamlit + pandas (local app)
+├── webapp/              # EXTRA: Streamlit Cloud entry point + its requirements.txt
+├── assets/              # EXTRA: the animated painter illustration used by the app
 ├── requirements.txt     # pinned versions
 ├── .env.example         # template for the API keys (.env itself is git-ignored)
 ├── output/              # final run: round images, final.png, progress.gif, conversation_log.txt
