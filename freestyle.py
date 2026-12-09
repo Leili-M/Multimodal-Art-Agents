@@ -6,6 +6,8 @@ This is an EXTRA on top of the assignment. The assignment run is still `python m
     (no rocket-specific checklist, no reference layout),
   - it reuses the same drawing tools, callbacks, rules (minimum 5 rounds, best version,
     exit_loop) and model settings,
+  - its Critic may also stop when the drawing stops improving (3 rounds in a row not better
+    than the best version, best score at least 7),
   - it writes its results to studio_output/<timestamp>/, never to output/.
 
 Run from the command line:
@@ -115,9 +117,14 @@ SUGGESTIONS FOR NEXT ROUND:
 
 WHEN TO STOP:
 You may not stop before round {MIN_ROUNDS}; the system refuses an earlier stop.
-Stop ONLY if the SCORE is 8 or higher, every checklist item is OK (at most one small FIX), and
-nothing in WHAT SHOULD CHANGE is a major problem. Then end with "DECISION: STOP" and call the
-exit_loop tool. In every other case end with "DECISION: CONTINUE" and do NOT call any tool.
+Stop if the SCORE is 8 or higher, every checklist item is OK (at most one small FIX), and
+nothing in WHAT SHOULD CHANGE is a major problem.
+Also stop if the drawing has stopped improving: rounds in a row that did NOT beat the best version
+so far (this round not counted yet): {{stale_rounds?}}. If that number is 2 or more, this round is
+not better than the previous best either, and the best version scored at least 7, further rounds
+are unlikely to help (the best version is kept automatically).
+To stop, end with "DECISION: STOP" and call the exit_loop tool. In every other case end with
+"DECISION: CONTINUE" and do NOT call any tool.
 """
 
 
@@ -173,7 +180,8 @@ async def run_freestyle(subject: str, max_rounds: int = MAX_ROUNDS, output_dir: 
     """Run the loop for one subject and yield progress updates (dicts) for a UI or the terminal.
 
     Update types: start, tool_call, canvas (live PNG bytes after a drawing step),
-    painter_done, critique, stopped, error, finished.
+    painter_done, critique, best (a new best version), reverted (the round was not better, the
+    next round continues from the best version), stopped, error, finished.
     One single run_async call: the LoopAgent drives all rounds.
     """
     output_dir = output_dir or STUDIO_DIR / time.strftime("%Y%m%d_%H%M%S")
@@ -189,6 +197,8 @@ async def run_freestyle(subject: str, max_rounds: int = MAX_ROUNDS, output_dir: 
 
     message = types.Content(role="user", parts=[types.Part(text=f"Please draw: {_clean(subject)}")])
     round_no = 0
+    round_png: dict[int, bytes] = {}
+    best = {"round": None, "score": -1.0}
     try:
         async for event in runner.run_async(user_id=USER_ID, session_id=session.id, new_message=message):
             calls = event.get_function_calls()
@@ -203,12 +213,20 @@ async def run_freestyle(subject: str, max_rounds: int = MAX_ROUNDS, output_dir: 
                 logger.log(f"\n[{event.author.upper()}]\n{text.strip()}\n")
                 if event.author == "painter" and not calls:
                     round_no += 1
+                    round_png[round_no] = canvas.to_model_view_png(scale=2)
                     yield {"type": "painter_done", "round": round_no, "summary": text.strip(),
-                           "png": canvas.to_model_view_png(scale=2)}
+                           "png": round_png[round_no]}
                 elif event.author == "critic":
                     match = SCORE_PATTERN.search(text)
-                    yield {"type": "critique", "round": round_no, "text": text.strip(),
-                           "score": float(match.group(1)) if match else None}
+                    score = float(match.group(1)) if match else None
+                    yield {"type": "critique", "round": round_no, "text": text.strip(), "score": score}
+                    if score is not None and score >= best["score"]:
+                        best.update(round=round_no, score=score)
+                        yield {"type": "best", "round": round_no, "score": score, "png": round_png.get(round_no)}
+                    elif score is not None:
+                        # Same rule as callbacks.start_round: the next round restarts from the best version.
+                        yield {"type": "reverted", "round": round_no, "score": score,
+                               "best_round": best["round"], "best_score": best["score"]}
             if event.actions and event.actions.escalate:
                 logger.log("[system] The Critic called exit_loop: drawing finished.")
                 yield {"type": "stopped", "round": round_no}

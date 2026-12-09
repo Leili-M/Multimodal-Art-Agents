@@ -167,12 +167,15 @@ def record_score(callback_context):
     score = float(match.group(1))
     state["last_score"] = score
     if score >= state.get("best_score", -1):
+        state["stale_rounds"] = 0
         global _best_view_png
         _best_view_png = canvas.to_model_view_png(scale=3)
         state["best_score"] = score
         state["best_round"] = state.get("round", 0)
         state["best_steps"] = state.get("current_steps", "")
         state["best_critique"] = report
+    else:
+        state["stale_rounds"] = state.get("stale_rounds", 0) + 1  # used by the free-subject Critic
     log(f"[system] Score {score:g}/10. Best so far: round {state['best_round']} "
         f"({state['best_score']:g}/10).")
     return None

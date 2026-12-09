@@ -9,6 +9,12 @@ Both agents use **Gemma 4 31B** (text and image input, tool calling) through ADK
 integration. The rounds are orchestrated with ADK's **`LoopAgent`**, and the Critic stops
 them with ADK's built-in **`exit_loop`** tool.
 
+> **For grading:** the assignment solution is `python main.py` (rocket subject), and its results
+> are in `output/`. The free-subject mode and the Streamlit app described in
+> [Extra](#extra-not-part-of-the-assignment-any-subject-and-a-streamlit-app) are an optional
+> addition. They reuse the same agents' tools and rules but do not change the assignment run or
+> its results.
+
 ![Progress of the final run](output/progress.gif)
 
 ![All rounds of the final run with the Critic's scores](docs/final_run_rounds.png)
@@ -23,7 +29,8 @@ them with ADK's built-in **`exit_loop`** tool.
 4. [How the assignment requirements are met](#how-the-assignment-requirements-are-met)
 5. [Results of the final run](#results-of-the-final-run)
 6. [Observations](#observations)
-7. [Project structure](#project-structure)
+7. [Extra (not part of the assignment): any subject and a Streamlit app](#extra-not-part-of-the-assignment-any-subject-and-a-streamlit-app)
+8. [Project structure](#project-structure)
 
 ---
 
@@ -316,6 +323,48 @@ of the final design. The images and logs of these runs are kept in `runs/`.
 
 ---
 
+## Extra (not part of the assignment): any subject and a Streamlit app
+
+This part is **optional** and was added after the assignment solution was finished. It does not
+change `main.py`, `prompts.py`, `agents.py`, `requirements.txt` or the results in `output/`.
+
+**`freestyle.py`** runs the same Painter-Critic system for **any subject you type**:
+
+```bash
+python freestyle.py "a lighthouse on a rocky island at night, with a beam of light over the sea"
+```
+
+- Same: the 7 drawing tools, all callbacks (vision, best version, minimum 5 rounds, `exit_loop`),
+  `LoopAgent` orchestration and the model settings.
+- Different: general instructions. The Painter gets the user's subject instead of the rocket.
+  The Critic has no rocket checklist and no reference layout: it first finds the 3-7 main
+  elements of the subject itself and builds its checklist from them.
+- Also different: its Critic may stop early when the drawing stops improving (3 rounds in a row
+  not better than the best version, best score at least 7). The best version is kept anyway.
+- Results go to `studio_output/<date_time>/` (git-ignored), never to `output/`.
+
+**`app.py`** is a Streamlit interface on top of `freestyle.py`. You type a subject (or pick an
+example), choose the maximum number of rounds, and watch:
+
+- the **live canvas** ("painting now"), updated after every drawing step of the Painter, next to
+  the **best version so far**; rounds that were not better are marked as discarded,
+- the Critic's full critique and a **chart of the scores** per round,
+- every round's image with the Painter's summary and the Critic's feedback,
+- the final drawing and the progress GIF, with downloads (PNG, GIF, or a ZIP with all files).
+
+```bash
+pip install -r requirements-app.txt     # the pinned packages + streamlit 1.68.0 and pandas 3.1.2
+streamlit run app.py
+```
+
+Example of a free-subject run (a lighthouse on a rocky island at night, scores 7 → 6 → 7 → 8 → 6 → 9).
+Rounds 2 and 5 scored lower and were discarded automatically, and the next round continued from
+the best version:
+
+![Free-subject run: lighthouse](docs/freestyle_lighthouse.png)
+
+---
+
 ## Project structure
 
 ```
@@ -328,6 +377,9 @@ of the final design. The images and logs of these runs are kept in `runs/`.
 ├── config.py            # .env loading, model endpoint, run settings
 ├── logger.py            # writes to the terminal and to conversation_log.txt
 ├── test_*.py            # tests for each part (see above)
+├── freestyle.py         # EXTRA: the same system for any subject (results in studio_output/)
+├── app.py               # EXTRA: Streamlit interface for freestyle.py
+├── requirements-app.txt # EXTRA: requirements.txt + streamlit + pandas
 ├── requirements.txt     # pinned versions
 ├── .env.example         # template for the API keys (.env itself is git-ignored)
 ├── output/              # final run: round images, final.png, progress.gif, conversation_log.txt
